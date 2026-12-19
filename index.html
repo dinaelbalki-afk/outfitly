@@ -31,7 +31,6 @@ main {
 }
 
 h1 { font-size: 34px; }
-
 p { color: #777; line-height: 1.5; }
 
 button, select, input {
@@ -69,7 +68,6 @@ button {
 }
 
 .hidden { display: none; }
-
 .luxury { background: #eee4d5; }
 .minimal { background: #f4f4f4; }
 .pinterest { background: #fce8ee; }
@@ -135,8 +133,20 @@ button {
 
   <div class="card" onclick="showWardrobe()">👚 My Wardrobe</div>
   <div class="card" onclick="alert('My Outfits is coming next!')">✨ My Outfits</div>
-  <div class="card" onclick="alert('Outfit Creator is coming next!')">🎀 Create an Outfit</div>
+  <div class="card" onclick="showOutfitCreator()">🎀 Create an Outfit</div>
   <div class="card" onclick="alert('My Wishlist is coming next!')">🛍️ My Wishlist</div>
+</main>
+
+<main id="outfitCreator" class="hidden">
+  <button class="back" onclick="showHome()">← Back</button>
+
+  <h1>✨ Your Outfit Creator</h1>
+  <p>Let Outfitly style you using clothes you own!</p>
+
+  <div id="generatedOutfit"></div>
+
+  <button onclick="makeOutfit()">Create my outfit ✨</button>
+  <button onclick="makeOutfit()">Make another outfit ↻</button>
 </main>
 
 <main id="wardrobe" class="hidden">
@@ -146,11 +156,11 @@ button {
   <p>Add your clothes and start building your digital wardrobe!</p>
 
   <div class="upload-box">
-    <h2>Add a clothing item</h2>
+    <h2>Add clothing items</h2>
 
-    <input type="file" id="photo" accept="image/*">
+    <input type="file" id="photo" accept="image/*" multiple>
 
-    <br>
+    <p>You can select multiple photos at once!</p>
 
     <input type="text" id="itemName" placeholder="Name of your item">
 
@@ -167,28 +177,106 @@ button {
 
     <br>
 
-    <button onclick="addClothing()">Add to my wardrobe +</button>
+    <button id="addButton" onclick="addClothing()">Add to my wardrobe +</button>
     <p id="message"></p>
   </div>
 
-<h2>My clothes</h2>
+  <h2>My clothes</h2>
 
-<div id="filters">
-  <button onclick="filterClothes('All')">All</button>
-  <button onclick="filterClothes('Tops')">Tops</button>
-  <button onclick="filterClothes('Trousers')">Trousers</button>
-  <button onclick="filterClothes('Shoes')">Shoes</button>
-  <button onclick="filterClothes('Skirts & Dresses')">Dresses & Skirts</button>
-  <button onclick="filterClothes('Bags')">Bags</button>
-  <button onclick="filterClothes('Accessories')">Accessories</button>
-</div>
+  <div id="filters">
+    <button onclick="filterClothes('All')">All</button>
+    <button onclick="filterClothes('Tops')">Tops</button>
+    <button onclick="filterClothes('Trousers')">Trousers</button>
+    <button onclick="filterClothes('Shoes')">Shoes</button>
+    <button onclick="filterClothes('Skirts & Dresses')">Dresses & Skirts</button>
+    <button onclick="filterClothes('Bags')">Bags</button>
+    <button onclick="filterClothes('Accessories')">Accessories</button>
+  </div>
 
-<div id="gallery"></div>
+  <div id="gallery"></div>
 </main>
 
 <script>
 let selectedDesign = "luxury";
 let clothes = [];
+let currentFilter = "All";
+let db;
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("OutfitlyDatabase", 1);
+
+    request.onupgradeneeded = function(event) {
+      const database = event.target.result;
+      if (!database.objectStoreNames.contains("clothes")) {
+        database.createObjectStore("clothes", {
+          keyPath: "id",
+          autoIncrement: true
+        });
+      }
+    };
+
+    request.onsuccess = function() {
+      resolve(request.result);
+    };
+
+    request.onerror = function() {
+      reject(request.error);
+    };
+  });
+}
+
+function getAllClothes() {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("clothes", "readonly");
+    const request = transaction.objectStore("clothes").getAll();
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function saveClothing(item) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("clothes", "readwrite");
+    const request = transaction.objectStore("clothes").add(item);
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function deleteClothing(id) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("clothes", "readwrite");
+    const request = transaction.objectStore("clothes").delete(id);
+
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+
+    reader.readAsDataURL(file);
+  });
+}
+
+async function startOutfitly() {
+  try {
+    db = await openDatabase();
+    clothes = await getAllClothes();
+    displayClothes();
+  } catch (error) {
+    alert("Outfitly couldn't open its saved wardrobe. Please try again.");
+    console.error(error);
+  }
+}
 
 function chooseDesign(design, button) {
   selectedDesign = design;
@@ -209,7 +297,15 @@ function enterApp() {
 function showHome() {
   document.getElementById("welcome").classList.add("hidden");
   document.getElementById("wardrobe").classList.add("hidden");
+  document.getElementById("outfitCreator").classList.add("hidden");
   document.getElementById("home").classList.remove("hidden");
+}
+
+function showOutfitCreator() {
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("wardrobe").classList.add("hidden");
+  document.getElementById("outfitCreator").classList.remove("hidden");
+  makeOutfit();
 }
 
 function showWardrobe() {
@@ -218,47 +314,63 @@ function showWardrobe() {
   displayClothes();
 }
 
-function addClothing() {
-  const file = document.getElementById("photo").files[0];
+async function addClothing() {
+  const files = Array.from(document.getElementById("photo").files);
   const name = document.getElementById("itemName").value.trim();
   const category = document.getElementById("category").value;
   const message = document.getElementById("message");
+  const addButton = document.getElementById("addButton");
 
-  if (!file) {
-    message.textContent = "Please choose a photo first!";
+  if (!files.length) {
+    message.textContent = "Please choose at least one photo!";
     return;
   }
 
-  if (!file.type.startsWith("image/")) {
-    message.textContent = "Please choose an image.";
+  if (files.some(file => !file.type.startsWith("image/"))) {
+    message.textContent = "Please choose image files only.";
     return;
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    message.textContent = "Please choose a photo smaller than 5 MB.";
+  if (files.some(file => file.size > 5 * 1024 * 1024)) {
+    message.textContent = "Each photo must be smaller than 5 MB.";
     return;
   }
 
-  const reader = new FileReader();
+  addButton.disabled = true;
+  message.textContent = "Saving your clothes...";
 
-  reader.onload = function(event) {
-    clothes.push({
-      image: event.target.result,
-      name: name || "My clothing item",
-      category: category
-    });
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const image = await readPhoto(files[i]);
+
+      const item = {
+        image: image,
+        name: name || "My clothing item",
+        category: category
+      };
+
+      item.id = await saveClothing(item);
+      clothes.push(item);
+    }
 
     displayClothes();
 
     document.getElementById("photo").value = "";
     document.getElementById("itemName").value = "";
-    message.textContent = "Your item has been added! ✨";
-  };
 
-  reader.readAsDataURL(file);
+    message.textContent = files.length === 1
+      ? "Your item has been saved! ✨"
+      : files.length + " items have been saved! ✨";
+
+  } catch (error) {
+    message.textContent = "Something went wrong while saving. Please try again.";
+    console.error(error);
+    clothes = await getAllClothes();
+    displayClothes();
+  } finally {
+    addButton.disabled = false;
+  }
 }
-
-let currentFilter = "All";
 
 function filterClothes(category) {
   currentFilter = category;
@@ -269,8 +381,9 @@ function displayClothes() {
   const gallery = document.getElementById("gallery");
   gallery.innerHTML = "";
 
- clothes.forEach((item, index) => {
-  if (currentFilter !== "All" && item.category !== currentFilter) return;
+  clothes.forEach((item) => {
+    if (currentFilter !== "All" && item.category !== currentFilter) return;
+
     const card = document.createElement("div");
     card.className = "item";
 
@@ -286,15 +399,89 @@ function displayClothes() {
 
     const remove = document.createElement("button");
     remove.textContent = "Remove";
-    remove.onclick = function() {
-      clothes.splice(index, 1);
-      displayClothes();
+
+    remove.onclick = async function() {
+      try {
+        await deleteClothing(item.id);
+        clothes = clothes.filter(clothing => clothing.id !== item.id);
+        displayClothes();
+      } catch (error) {
+        alert("Couldn't remove this item. Please try again.");
+        console.error(error);
+      }
     };
 
     card.append(img, name, category, remove);
     gallery.appendChild(card);
   });
 }
+
+function makeOutfit() {
+  const result = document.getElementById("generatedOutfit");
+  result.innerHTML = "";
+
+  const pick = (category) => {
+    const items = clothes.filter(item => item.category === category);
+    return items.length
+      ? items[Math.floor(Math.random() * items.length)]
+      : null;
+  };
+
+  const top = pick("Tops");
+  const trousers = pick("Trousers");
+  const dress = pick("Skirts & Dresses");
+  const shoes = pick("Shoes");
+  const bag = pick("Bags");
+  const accessory = pick("Accessories");
+
+  if (!top && !dress) {
+    result.textContent = "Add some tops or dresses to your wardrobe first!";
+    return;
+  }
+
+  if (top && !trousers && !dress) {
+    result.textContent = "Add some trousers or skirts and dresses so I can complete your outfit!";
+    return;
+  }
+
+  const outfit = [];
+
+  if (top) outfit.push(top);
+  if (dress) outfit.push(dress);
+  if (trousers) outfit.push(trousers);
+  if (shoes) outfit.push(shoes);
+  if (bag) outfit.push(bag);
+  if (accessory) outfit.push(accessory);
+
+  const heading = document.createElement("h2");
+  heading.textContent = "Your new outfit ✨";
+  result.appendChild(heading);
+
+  const gallery = document.createElement("div");
+  gallery.id = "gallery";
+
+  outfit.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "item";
+
+    const img = document.createElement("img");
+    img.src = item.image;
+    img.alt = item.name;
+
+    const name = document.createElement("p");
+    name.textContent = item.name;
+
+    const category = document.createElement("p");
+    category.textContent = item.category;
+
+    card.append(img, name, category);
+    gallery.appendChild(card);
+  });
+
+  result.appendChild(gallery);
+}
+
+startOutfitly();
 </script>
 
 </body>
