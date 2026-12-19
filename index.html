@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outfitly</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f7f3ed;
+  color: #292521;
+  text-align: center;
+}
+
+header {
+  padding: 22px;
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+main {
+  max-width: 700px;
+  margin: 25px auto;
+  padding: 20px;
+}
+
+h1 { font-size: 34px; }
+
+p { color: #777; line-height: 1.5; }
+
+button, select, input {
+  font-size: 16px;
+  padding: 12px;
+  margin: 7px;
+  border-radius: 10px;
+}
+
+button {
+  background: #292521;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.design {
+  background: white;
+  color: #292521;
+  border: 2px solid #ddd;
+}
+
+.design.selected {
+  border: 2px solid #292521;
+  background: #eee8df;
+}
+
+.card {
+  background: white;
+  padding: 24px;
+  margin: 14px 0;
+  border-radius: 18px;
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.hidden { display: none; }
+
+.luxury { background: #eee4d5; }
+.minimal { background: #f4f4f4; }
+.pinterest { background: #fce8ee; }
+
+.upload-box {
+  background: white;
+  border-radius: 18px;
+  padding: 20px;
+  margin: 20px 0;
+}
+
+#gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.item {
+  background: white;
+  padding: 10px;
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.item img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.item p { margin: 7px; }
+
+.back {
+  background: transparent;
+  color: #292521;
+  border: 1px solid #292521;
+}
+</style>
+</head>
+
+<body>
+
+<header>✦ OUTFITLY ✦</header>
+
+<main id="welcome">
+  <h1>Welcome to Outfitly</h1>
+  <p>Your wardrobe, your style.</p>
+
+  <h2>Choose your design</h2>
+
+  <button class="design selected" onclick="chooseDesign('luxury', this)">Luxury Fashion</button>
+  <button class="design" onclick="chooseDesign('minimal', this)">Minimalist</button>
+  <button class="design" onclick="chooseDesign('pinterest', this)">Pinterest Style</button>
+
+  <p>Choose the look you love!</p>
+  <button onclick="enterApp()">Enter Outfitly →</button>
+</main>
+
+<main id="home" class="hidden">
+  <h1>Welcome to your wardrobe!</h1>
+  <p>Everything you love, all in one place.</p>
+
+  <div class="card" onclick="showWardrobe()">👚 My Wardrobe</div>
+  <div class="card" onclick="alert('My Outfits is coming next!')">✨ My Outfits</div>
+  <div class="card" onclick="alert('Outfit Creator is coming next!')">🎀 Create an Outfit</div>
+  <div class="card" onclick="alert('My Wishlist is coming next!')">🛍️ My Wishlist</div>
+</main>
+
+<main id="wardrobe" class="hidden">
+  <button class="back" onclick="showHome()">← Back</button>
+
+  <h1>My Wardrobe 👚</h1>
+  <p>Add your clothes and start building your digital wardrobe!</p>
+
+  <div class="upload-box">
+    <h2>Add a clothing item</h2>
+
+    <input type="file" id="photo" accept="image/*">
+
+    <br>
+
+    <input type="text" id="itemName" placeholder="Name of your item">
+
+    <br>
+
+    <select id="category">
+      <option value="Tops">Tops</option>
+      <option value="Trousers">Trousers</option>
+      <option value="Shoes">Shoes</option>
+      <option value="Skirts & Dresses">Skirts & Dresses</option>
+      <option value="Bags">Bags</option>
+      <option value="Accessories">Accessories</option>
+    </select>
+
+    <br>
+
+    <button onclick="addClothing()">Add to my wardrobe +</button>
+    <p id="message"></p>
+  </div>
+
+<h2>My clothes</h2>
+
+<div id="filters">
+  <button onclick="filterClothes('All')">All</button>
+  <button onclick="filterClothes('Tops')">Tops</button>
+  <button onclick="filterClothes('Trousers')">Trousers</button>
+  <button onclick="filterClothes('Shoes')">Shoes</button>
+  <button onclick="filterClothes('Skirts & Dresses')">Dresses & Skirts</button>
+  <button onclick="filterClothes('Bags')">Bags</button>
+  <button onclick="filterClothes('Accessories')">Accessories</button>
+</div>
+
+<div id="gallery"></div>
+</main>
+
+<script>
+let selectedDesign = "luxury";
+let clothes = [];
+
+function chooseDesign(design, button) {
+  selectedDesign = design;
+
+  document.querySelectorAll(".design").forEach(btn => {
+    btn.classList.remove("selected");
+  });
+
+  button.classList.add("selected");
+}
+
+function enterApp() {
+  document.body.className = selectedDesign;
+  document.getElementById("welcome").classList.add("hidden");
+  showHome();
+}
+
+function showHome() {
+  document.getElementById("welcome").classList.add("hidden");
+  document.getElementById("wardrobe").classList.add("hidden");
+  document.getElementById("home").classList.remove("hidden");
+}
+
+function showWardrobe() {
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("wardrobe").classList.remove("hidden");
+  displayClothes();
+}
+
+function addClothing() {
+  const file = document.getElementById("photo").files[0];
+  const name = document.getElementById("itemName").value.trim();
+  const category = document.getElementById("category").value;
+  const message = document.getElementById("message");
+
+  if (!file) {
+    message.textContent = "Please choose a photo first!";
+    return;
+  }
+
+  if (!file.type.startsWith("image/")) {
+    message.textContent = "Please choose an image.";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    message.textContent = "Please choose a photo smaller than 5 MB.";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    clothes.push({
+      image: event.target.result,
+      name: name || "My clothing item",
+      category: category
+    });
+
+    displayClothes();
+
+    document.getElementById("photo").value = "";
+    document.getElementById("itemName").value = "";
+    message.textContent = "Your item has been added! ✨";
+  };
+
+  reader.readAsDataURL(file);
+}
+
+let currentFilter = "All";
+
+function filterClothes(category) {
+  currentFilter = category;
+  displayClothes();
+}
+
+function displayClothes() {
+  const gallery = document.getElementById("gallery");
+  gallery.innerHTML = "";
+
+ clothes.forEach((item, index) => {
+  if (currentFilter !== "All" && item.category !== currentFilter) return;
+    const card = document.createElement("div");
+    card.className = "item";
+
+    const img = document.createElement("img");
+    img.src = item.image;
+    img.alt = item.name;
+
+    const name = document.createElement("p");
+    name.textContent = item.name;
+
+    const category = document.createElement("p");
+    category.textContent = item.category;
+
+    const remove = document.createElement("button");
+    remove.textContent = "Remove";
+    remove.onclick = function() {
+      clothes.splice(index, 1);
+      displayClothes();
+    };
+
+    card.append(img, name, category, remove);
+    gallery.appendChild(card);
+  });
+}
+</script>
+
+</body>
+</html>
